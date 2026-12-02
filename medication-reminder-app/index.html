@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Medication Reminder App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F6F2; --surface:#FFFFFF; --surface2:#EEF4F0; --ink:#13201B; --muted:#5B6D64;
+    --line:#D9E2DC; --teal:#0E7C6B; --teal-dark:#095E51; --teal-soft:#DDF0E9;
+    --amber:#D98E0B; --amber-soft:#FDF0D3; --red:#B42318; --red-soft:#FDECEA;
+    --radius:18px; --shadow:0 8px 28px rgba(19,32,27,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0E1512; --surface:#18221E; --surface2:#1E2B26; --ink:#EDF4F0; --muted:#A7BBB1;
+      --line:#2B3D35; --teal:#35C4A8; --teal-dark:#35C4A8; --teal-soft:#173A32;
+      --amber:#E8A93D; --amber-soft:#3A2E12; --red:#FF8A7A; --red-soft:#3D1E1A;
+      --shadow:0 8px 28px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:48px}
+  button{font:inherit;cursor:pointer}
+  a{color:var(--teal-dark);font-weight:700}
+  .app{max-width:600px;margin:0 auto;padding:0 16px 48px}
+  @media(min-width:900px){.app{max-width:880px}}
+
+  /* Reminder banner */
+  .banner{position:sticky;top:10px;z-index:50;margin-top:12px;background:var(--ink);color:var(--bg);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .banner strong{display:block;font-size:1.1rem;margin-bottom:2px}
+  .banner p{margin:0 0 12px;opacity:.92}
+  .banner .row{display:flex;gap:8px;flex-wrap:wrap}
+  .banner button{border:0;border-radius:999px;padding:10px 16px;font-weight:800}
+  .banner .taken{background:var(--teal);color:#fff}
+  .banner .snooze{background:transparent;color:inherit;border:1.5px solid currentColor}
+
+  /* Header */
+  header{padding:28px 0 8px}
+  .tag{display:inline-flex;align-items:center;gap:8px;background:var(--teal-soft);color:var(--teal-dark);font-weight:800;font-size:.82rem;letter-spacing:.02em;padding:7px 12px;border-radius:999px}
+  .tag i{width:8px;height:8px;border-radius:50%;background:var(--teal);display:inline-block}
+  h1{font-size:2.15rem;line-height:1.08;letter-spacing:-.03em;margin:16px 0 10px;font-weight:800}
+  @media(min-width:700px){h1{font-size:2.7rem}}
+  .lead{font-size:1.06rem;color:var(--muted);margin:0 0 6px;max-width:34em}
+  .owner{font-size:.92rem;color:var(--muted);margin:0}
+  .owner strong{color:var(--ink)}
+
+  /* Steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 6px}
+  @media(max-width:520px){.steps{grid-template-columns:repeat(2,1fr)}}
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .step b{display:flex;align-items:center;gap:8px;font-size:.95rem}
+  .step span.num{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:.85rem}
+  .step p{margin:6px 0 0;font-size:.86rem;color:var(--muted);line-height:1.4}
+
+  section.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:18px;box-shadow:var(--shadow)}
+  section.card h2{margin:0 0 4px;font-size:1.35rem;letter-spacing:-.02em;line-height:1.2}
+  section.card .sub{margin:0 0 16px;color:var(--muted);font-size:.96rem}
+  h3{margin:18px 0 8px;font-size:1.02rem}
+
+  /* Photo */
+  .photo-box{border:2px dashed var(--line);border-radius:16px;background:var(--surface2);padding:16px;text-align:center}
+  .photo-box img,.photo-box video{width:100%;max-height:320px;object-fit:cover;border-radius:12px;display:block;background:#000}
+  .photo-empty{padding:10px 6px 4px}
+  .photo-empty svg{width:44px;height:44px;stroke:var(--teal);fill:none;stroke-width:1.6}
+  .photo-empty p{margin:8px 0 0;color:var(--muted);font-size:.94rem}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:11px 18px;font-weight:800;font-size:.96rem;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+  .btn.primary:hover{background:var(--teal-dark)}
+  .btn.ghost{background:transparent}
+  .btn.small{min-height:40px;padding:8px 14px;font-size:.9rem}
+  .btn.danger{color:var(--red);border-color:var(--line)}
+  .btn.block{width:100%}
+  input[type="file"]{width:100%;margin-top:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:10px;font:inherit;font-size:.94rem;min-height:48px}
+  .sample-note{font-size:.86rem;color:var(--muted);margin-top:10px;text-align:left;background:var(--amber-soft);border-radius:10px;padding:10px 12px}
+  .sample-note strong{color:var(--ink)}
+
+  /* Made-up sample label — same layout as a typical pharmacy label, every detail invented */
+  .sample-label{background:#fff;color:#111;border:1.5px solid #222;border-radius:6px;text-align:left;padding:14px 16px 12px;max-width:540px;margin:0 auto 4px;box-shadow:0 4px 16px rgba(0,0,0,.12);line-height:1.35}
+  .sample-label .sl-top{display:flex;justify-content:space-between;gap:12px;font-size:.82rem;font-weight:700;letter-spacing:.02em}
+  .sample-label .sl-warn{color:#B42318;font-weight:800;font-size:.78rem;letter-spacing:.06em;margin-top:6px;text-transform:uppercase}
+  .sample-label .sl-med{font-weight:900;font-size:1.18rem;letter-spacing:.01em;text-decoration:underline;text-underline-offset:3px;margin-top:6px;line-height:1.15}
+  .sample-label .sl-qty{font-size:.84rem;font-weight:700;margin-top:2px}
+  .sample-label .sl-inst{font-size:.92rem;font-weight:700;margin:10px 0 4px;text-transform:uppercase}
+  .sample-label .sl-inst2{font-size:.84rem;margin:0;text-transform:uppercase}
+  .sample-label .sl-patient{margin-top:12px;font-size:.9rem;line-height:1.4;border-top:1px dashed #bbb;padding-top:10px}
+  .sample-label .sl-patient strong{font-size:.96rem;letter-spacing:.01em}
+  .sample-label .sl-patient span{font-size:.8rem;color:#333}
+  .sample-label .sl-pharm{margin-top:8px;font-size:.8rem;line-height:1.4;color:#9A3412}
+  .sample-label .sl-pharm strong{color:#9A3412}
+  .sample-label .sl-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;border-top:1px solid #e5e5e5;padding-top:8px;font-size:.8rem;font-weight:700;flex-wrap:wrap}
+  .sample-label .sl-madeup{background:#FEF3C7;color:#92400E;border:1px dashed #D97706;border-radius:999px;padding:3px 8px;font-size:.68rem;letter-spacing:.04em}
+  .sample-label .sl-qr{font-size:1.5rem;line-height:1;color:#111}
+  .sample-caption{font-size:.84rem;color:var(--muted);margin:8px 0 0;text-align:center}
+  .sample-caption strong{color:var(--ink)}
+
+  /* Form */
+  form{display:grid;gap:14px;margin-top:18px}
+  @media(min-width:700px){.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+  label{display:block;font-weight:700;font-size:.94rem}
+  label small{display:block;font-weight:500;color:var(--muted);margin-top:1px}
+  input[type="text"],input[type="time"],select,textarea{width:100%;margin-top:6px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:12px 13px;font:inherit;font-size:1rem}
+  textarea{min-height:84px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:3px solid var(--teal-soft);border-color:var(--teal)}
+  .times{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .times input{width:150px;margin-top:0}
+  .times input:disabled{opacity:.75;background:var(--surface2)}
+  .timing-box{border:1.5px solid var(--line);border-radius:14px;padding:14px;background:var(--surface2)}
+  .instructed{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.92rem;margin-top:10px;line-height:1.5}
+  .instructed strong{color:var(--teal-dark)}
+  .mode-toggle{display:flex;gap:8px;margin-top:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:4px}
+  .mode-btn{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 8px;font-weight:800;font-size:.92rem;color:var(--muted);min-height:44px}
+  .mode-btn.active{background:var(--teal);color:#fff}
+  .mode-note{margin:8px 2px 0;font-size:.88rem;color:var(--muted)}
+  .custom-warn{margin:10px 0 0;background:var(--amber-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;line-height:1.45}
+  .time-row{display:flex;gap:6px;align-items:center}
+  .time-row .remove-time{width:40px;height:40px;min-height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);font-weight:800;line-height:1;padding:0}
+  .pill.custom{background:var(--amber-soft);color:var(--ink);border:1px solid var(--amber)}
+  .pill.labelsrc{background:var(--teal-soft);color:var(--teal-dark)}
+  .edit-times{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+  .edit-times .times{margin-top:8px}
+  .error{display:none;background:var(--red-soft);color:var(--red);border-radius:10px;padding:10px 12px;font-weight:700;font-size:.92rem}
+  .error.show{display:block}
+
+  /* Review */
+  .review{display:none;border:2px solid var(--teal);border-radius:16px;padding:16px;margin-top:18px;background:var(--teal-soft)}
+  .review.show{display:block}
+  .review h3{margin-top:0}
+  .review dl{margin:0;display:grid;gap:8px}
+  .review .r-row{display:flex;gap:12px;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .review dt{color:var(--muted);font-weight:600;font-size:.9rem;flex:0 0 42%}
+  .review dd{margin:0;font-weight:800;text-align:right}
+  .approval{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border-radius:12px;padding:12px;margin:14px 0;font-size:.93rem}
+  .approval svg{flex:0 0 22px;width:22px;height:22px;stroke:var(--teal);fill:none;stroke-width:2;margin-top:2px}
+
+  /* Medicines list */
+  .empty{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted)}
+  .empty strong{color:var(--ink);display:block;margin-bottom:2px}
+  .med{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px;background:var(--surface)}
+  .med-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .med h3{margin:0;font-size:1.12rem}
+  .med .dose{color:var(--teal-dark);font-weight:800}
+  .med p{margin:4px 0;color:var(--muted);font-size:.94rem}
+  .next{margin-top:10px;background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:.94rem}
+  .next strong{font-size:1.02rem}
+  .pill{display:inline-block;background:var(--teal-soft);color:var(--teal-dark);font-weight:800;font-size:.78rem;padding:4px 9px;border-radius:999px;white-space:nowrap}
+  .pill.done{background:var(--surface2);color:var(--muted)}
+
+  /* Chat */
+  .chat-box{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .chat-log{height:340px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface2)}
+  .msg{max-width:86%;padding:11px 13px;border-radius:16px;font-size:.96rem;line-height:1.45;white-space:pre-wrap}
+  .msg.bot{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+  .msg.user{background:var(--teal);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+  .msg.escalate{border-color:var(--amber);background:var(--amber-soft);color:var(--ink)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 13px;font-weight:700;font-size:.88rem;min-height:40px}
+  .chat-form{display:flex;gap:8px}
+  .chat-form input{flex:1;margin-top:0}
+  .chat-form button{flex:0 0 auto}
+  .faq-list{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:.94rem}
+  .faq-list li{margin:3px 0}
+
+  .note{border-radius:12px;padding:13px 14px;font-size:.94rem;margin-top:14px}
+  .note.safety{background:var(--red-soft)}
+  .note.info{background:var(--surface2);color:var(--muted)}
+  .note strong{color:var(--ink)}
+  .note.safety strong{color:var(--red)}
+
+  .boxes{display:grid;gap:8px;margin-top:12px}
+  @media(min-width:700px){.boxes{grid-template-columns:1fr 1fr}}
+  .box{border:1px solid var(--line);border-radius:12px;padding:12px}
+  .box b{font-size:.92rem}
+  .box p{margin:3px 0 0;font-size:.9rem;color:var(--muted)}
+  footer{padding:22px 4px 0;color:var(--muted);font-size:.88rem;text-align:center}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="banner" id="reminderBanner" hidden role="alert">
+    <strong>⏰ Time to take your medicine</strong>
+    <p id="bannerText">Your reminder is due now.</p>
+    <div class="row">
+      <button class="taken" id="bannerTaken">I took it</button>
+      <button class="snooze" id="bannerSnooze">Remind me in 5 minutes</button>
+      <button class="snooze" id="bannerClose">Close</button>
+    </div>
+  </div>
+
+  <header>
+    <span class="tag"><i></i> Class prototype · Made-up data only</span>
+    <h1>Take the right medicine, at the right time.</h1>
+    <p class="lead">Photograph your medicine label, check the details, and get a reminder when it is time to take it. Simple questions? Ask the helper below.</p>
+    <p class="owner">Project by <strong>Edwin</strong> · Closest to Day 3 Topic 1 — FAQ chatbot, as a mobile web app</p>
+  </header>
+
+  <div class="steps" aria-label="How it works">
+    <div class="step"><b><span class="num">1</span> Photograph</b><p>Take a photo of the medicine label.</p></div>
+    <div class="step"><b><span class="num">2</span> Capture</b><p>Type the name, dose and instructions you see.</p></div>
+    <div class="step"><b><span class="num">3</span> Check</b><p>Check every word before you confirm. This is the approval point.</p></div>
+    <div class="step"><b><span class="num">4</span> Remind + Ask</b><p>Reminders follow the label times — customise them if you need to. Ask simple FAQs.</p></div>
+  </div>
+
+  <!-- ADD MEDICINE -->
+  <section class="card" id="add">
+    <h2>Add a medicine</h2>
+    <p class="sub">Start with a photo of the label. Then type what the label says — a photo can be read wrong, so your check matters.</p>
+
+    <div class="photo-box">
+      <div class="photo-empty" id="photoEmpty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <p>No photo yet. Use your camera, or pick a photo from your phone.</p>
+      </div>
+      <img id="photoPreview" alt="Photo of your medicine label" hidden>
+      <div id="sampleLabel" class="sample-label" hidden role="img" aria-label="Made-up sample medicine label for Maya Lim, Paracetamol 500 milligram tablets, take two tablets every morning and night for 5 days, take with or after food">
+        <div class="sl-top"><span>2A-9-14</span><span>Total: 20 TAB</span></div>
+        <div class="sl-warn">Keep away from children</div>
+        <div class="sl-med">PARACETAMOL 500MG TAB</div>
+        <div class="sl-qty">20 TAB (1/1)</div>
+        <p class="sl-inst">Take two tablets every morning and night for 5 days</p>
+        <p class="sl-inst2">Take with or after food. Stop medication only on doctor's advice.</p>
+        <div class="sl-patient">
+          <strong>MS &nbsp;MAYA LIM (MADE-UP)</strong><br>
+          <span>XXXX123A &nbsp;/ DEMO-26-0001 &nbsp;/CL9</span>
+        </div>
+        <div class="sl-pharm">
+          <strong>GREEN VALLEY PHARMACY, Outpatient Pharmacy</strong><br>
+          123 Example Street, Singapore 123456 &nbsp; TEL: 6123 4567
+        </div>
+        <div class="sl-bottom"><span>02/12/2026</span><span class="sl-madeup">Made-up sample — not a real label</span><span class="sl-qr" aria-hidden="true">▦</span></div>
+      </div>
+      <p class="sample-caption" id="sampleCaption" hidden><strong>This is the sample label.</strong> Same format as a real pharmacy label — patient, medicine, dose, instructions, pharmacy and date — but every name, number and address is invented. Now check the form below: it should match this label word for word.</p>
+      <video id="cameraVideo" autoplay playsinline hidden></video>
+      <canvas id="cameraCanvas" class="sr-only"></canvas>
+      <div class="btn-row" style="justify-content:center">
+        <button type="button" class="btn primary" id="openCameraBtn">📷 Open camera</button>
+        <button type="button" class="btn primary" id="takePhotoBtn" hidden>Take photo</button>
+        <button type="button" class="btn ghost" id="clearPhotoBtn" hidden>Remove photo</button>
+      </div>
+      <label for="photoInput" style="text-align:left;margin-top:12px">Or choose a photo of the label
+        <input type="file" id="photoInput" accept="image/*" capture="environment">
+      </label>
+      <p class="sample-note"><strong>No real label handy?</strong> For this class prototype, tap <button type="button" class="btn small" id="sampleBtn" style="margin-left:4px">Use a made-up sample label</button><br>It shows a label in the same format as a real pharmacy label and fills the form to match it — but the patient, medicine details, pharmacy, date and all numbers are invented, so you can test the whole flow safely.</p>
+    </div>
+
+    <form id="medForm" novalidate>
+      <div class="grid2">
+        <label>Patient name
+          <small>As written on the label</small>
+          <input type="text" id="fPatient" placeholder="e.g. Maya Lim" autocomplete="off">
+        </label>
+        <label>Medicine name
+          <small>Name on the label</small>
+          <input type="text" id="fMedicine" placeholder="e.g. Paracetamol" autocomplete="off">
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Dose
+          <small>Strength and how much each time</small>
+          <input type="text" id="fDose" placeholder="e.g. 500 mg — 2 tablets" autocomplete="off">
+        </label>
+        <label>How often?
+          <select id="fFreq">
+            <option value="1">Once a day</option>
+            <option value="2" selected>Twice a day</option>
+            <option value="3">Three times a day</option>
+            <option value="4">Four times a day</option>
+            <option value="0">Only when needed</option>
+          </select>
+        </label>
+      </div>
+      <label>Instructions — when and how to take it
+        <small>Copy the words on the label, e.g. “after food, with a full glass of water”</small>
+        <textarea id="fInstructions" placeholder="e.g. Take after food, morning and night. Do not take on an empty stomach."></textarea>
+      </label>
+      <div class="timing-box" id="timingBox">
+        <label style="margin-bottom:0">Reminder times
+          <small>Set from the instructions on your label first. You can customise them if you need to.</small>
+        </label>
+        <div class="instructed" id="instructedBox" aria-live="polite">
+          <strong>From your label:</strong> <span id="instructedText">Twice a day</span><br>
+          <span id="derivedText">Label reminder times: 8:00 am · 8:00 pm</span>
+        </div>
+        <div class="mode-toggle" role="group" aria-label="Choose how reminder times are set">
+          <button type="button" class="mode-btn active" id="modeLabelBtn" aria-pressed="true">✓ Use label times</button>
+          <button type="button" class="mode-btn" id="modeCustomBtn" aria-pressed="false">Customise my times</button>
+        </div>
+        <p class="mode-note" id="modeNote">Following the label. Change “How often?” or the instructions above and these times update to match.</p>
+        <div class="times" id="timesWrap">
+          <input type="time" class="fTime" value="08:00" aria-label="Reminder time 1" disabled>
+          <input type="time" class="fTime" value="20:00" aria-label="Reminder time 2" disabled>
+        </div>
+        <div class="btn-row" id="customControls" hidden>
+          <button type="button" class="btn small" id="addTimeBtn">+ Add a time</button>
+          <button type="button" class="btn small ghost" id="resetTimesBtn">Reset to label times</button>
+        </div>
+        <p class="custom-warn" id="customWarn" hidden><strong>Your times are different from the label.</strong> That is allowed if the label times do not fit your day — for example, you wake up later. Keep the same gaps between doses where you can, and check with your pharmacist if you are unsure.</p>
+      </div>
+      <div class="error" id="formError" role="alert"></div>
+      <button type="submit" class="btn primary block">Review details →</button>
+      <p style="margin:0;color:var(--muted);font-size:.9rem;text-align:center">Nothing is saved and no reminder is set until you check and confirm on the next step.</p>
+    </form>
+
+    <div class="review" id="reviewCard" aria-live="polite">
+      <h3>Check these details carefully</h3>
+      <dl>
+        <div class="r-row"><dt>Patient</dt><dd id="rPatient">—</dd></div>
+        <div class="r-row"><dt>Medicine</dt><dd id="rMedicine">—</dd></div>
+        <div class="r-row"><dt>Dose</dt><dd id="rDose">—</dd></div>
+        <div class="r-row"><dt>Instructions</dt><dd id="rInstructions">—</dd></div>
+        <div class="r-row"><dt>Label times</dt><dd id="rLabelTimes">—</dd></div>
+        <div class="r-row" style="border-bottom:0;padding-bottom:0"><dt>Your reminders</dt><dd id="rTimes">—</dd></div>
+      </dl>
+      <p class="custom-warn" id="reviewCustomNote" hidden style="margin-top:12px"><strong>Customised times:</strong> your reminders are different from the label times shown above. Confirm only if that is what you intended.</p>
+      <div class="approval">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span><strong>Approval point.</strong> If any word or number is wrong, go back and fix it. A wrong dose or time can cause harm, so only confirm when it matches the label exactly — or, for reminder times only, when your customised times are what you intended.</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="backEditBtn">← Go back and fix</button>
+        <button type="button" class="btn primary" id="confirmBtn">✓ Confirm — set my reminder</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REMINDERS -->
+  <section class="card" id="reminders">
+    <h2>My reminders</h2>
+    <p class="sub">Medicines you confirmed appear here, with the time of the next dose. This prototype keeps them only while this page is open — close the page and they are gone.</p>
+
+    <div class="btn-row" style="margin-top:0">
+      <button type="button" class="btn" id="notifyBtn">Turn on phone notifications</button>
+      <button type="button" class="btn" id="testBtn">Test a reminder in 10 seconds</button>
+    </div>
+    <p style="font-size:.88rem;color:var(--muted);margin:8px 0 0" id="notifyStatus">Phone notifications are off. In-page reminders on this screen will still appear.</p>
+
+    <div id="medList">
+      <div class="empty" id="emptyState"><strong>No medicines yet</strong>Add one above and confirm it. It will show up here.</div>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="card" id="ask">
+    <h2>Ask — simple FAQ helper</h2>
+    <p class="sub">It answers simple, general questions from a small built-in knowledge base. It does not give medical advice. Hard or personal questions are sent to a doctor or pharmacist.</p>
+
+    <div class="chat-box">
+      <div class="chat-log" id="chatLog" aria-live="polite" aria-label="Chat messages"></div>
+    </div>
+    <div class="chips" id="chips">
+      <button type="button" class="chip">What if I miss a dose?</button>
+      <button type="button" class="chip">Should I take it with food?</button>
+      <button type="button" class="chip">How should I store it?</button>
+      <button type="button" class="chip">Can I share my medicine?</button>
+      <button type="button" class="chip">I feel dizzy after taking it</button>
+      <button type="button" class="chip">Can I stop when I feel better?</button>
+    </div>
+    <form class="chat-form" id="chatForm">
+      <label class="sr-only" for="chatInput">Type your question</label>
+      <input type="text" id="chatInput" placeholder="Type a simple question…" autocomplete="off">
+      <button type="submit" class="btn primary">Ask</button>
+    </form>
+
+    <h3>Questions it can help with</h3>
+    <ul class="faq-list">
+      <li>Missed or late doses, and taking a double dose</li>
+      <li>Taking medicine with food or drink</li>
+      <li>How to store medicine safely</li>
+      <li>Sharing medicine, and stopping early</li>
+      <li>What to do about side effects — it will point you to a doctor or pharmacist</li>
+    </ul>
+
+    <div class="note safety"><strong>Feeling very unwell?</strong> Do not wait for this app. Call your doctor, pharmacist, or local emergency number right away — especially for trouble breathing, swelling, a bad rash, or fainting.</div>
+  </section>
+
+  <!-- PROJECT NOTES -->
+  <section class="card">
+    <h2>About this prototype</h2>
+    <p class="sub">Edwin's class project plan, in short — from Don Low's six boxes.</p>
+    <div class="boxes">
+      <div class="box"><b>1 · Who uses it</b><p>A patient at home, just back from the doctor, who must take medicine on time.</p></div>
+      <div class="box"><b>2 · What goes wrong</b><p>The camera or typing reads the label wrong, or a dose is forgotten. The check step is there to catch this.</p></div>
+      <div class="box"><b>3 · What goes in</b><p>A photo of the label, plus the patient name, medicine, dose and instructions. Reminder times are worked out from those instructions — made-up data only.</p></div>
+      <div class="box"><b>4 · What comes out</b><p>A checked medicine card and reminders at the label times, or at customised times the patient chose, clearly marked as customised. Plus simple FAQ answers.</p></div>
+      <div class="box"><b>5 · How we know it works</b><p>The sample label flows through photo → check → reminder, the 10-second test reminder fires, and FAQ questions get the right kind of answer.</p></div>
+      <div class="box"><b>6 · What data is safe</b><p>Made-up names and labels only. No real patient data, no sign-up, no payment. Nothing leaves this page.</p></div>
+    </div>
+    <div class="note info"><strong>One limit to know:</strong> this prototype does not read the photo by itself. You type what the label says, then check it. Real label-reading (OCR) would be the next step, with a person still checking every result.</div>
+  </section>
+
+  <footer>Medication Reminder App · Class prototype by Edwin · Made-up data only · This app does not replace a doctor or pharmacist.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- Photo / camera ---------- */
+  var stream = null;
+  var photoInput = $("photoInput"), preview = $("photoPreview"), photoEmpty = $("photoEmpty"),
+      clearBtn = $("clearPhotoBtn"), video = $("cameraVideo"),
+      openCamBtn = $("openCameraBtn"), takeBtn = $("takePhotoBtn"),
+      sampleLabel = $("sampleLabel"), sampleCaption = $("sampleCaption");
+
+  function hideSampleLabel(){ if(sampleLabel) sampleLabel.hidden = true; if(sampleCaption) sampleCaption.hidden = true; }
+  function showSampleLabel(){
+    if(sampleLabel) sampleLabel.hidden = false; if(sampleCaption) sampleCaption.hidden = false;
+    preview.hidden = true; preview.removeAttribute("src"); photoEmpty.hidden = true;
+    video.hidden = true; takeBtn.hidden = true; openCamBtn.hidden = false; clearBtn.hidden = false;
+    stopStream();
+  }
+  function showPhoto(src){
+    hideSampleLabel();
+    preview.src = src; preview.hidden = false; photoEmpty.hidden = true; clearBtn.hidden = false;
+    video.hidden = true; takeBtn.hidden = true; openCamBtn.hidden = false;
+    stopStream();
+  }
+  function stopStream(){ if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; } }
+  photoInput.addEventListener("change", function(){
+    var f = photoInput.files && photoInput.files[0]; if(!f) return;
+    var r = new FileReader(); r.onload = function(){ showPhoto(r.result); }; r.readAsDataURL(f);
+  });
+  clearBtn.addEventListener("click", function(){
+    hideSampleLabel();
+    preview.hidden = true; preview.removeAttribute("src"); photoEmpty.hidden = false;
+    clearBtn.hidden = true; photoInput.value = ""; stopStream(); video.hidden = true;
+    takeBtn.hidden = true; openCamBtn.hidden = false;
+  });
+  openCamBtn.addEventListener("click", function(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      photoInput.click(); return;
+    }
+    navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" }, audio:false })
+      .then(function(s){
+        hideSampleLabel();
+        stream = s; video.srcObject = s; video.hidden = false; photoEmpty.hidden = true; preview.hidden = true;
+        takeBtn.hidden = false; openCamBtn.hidden = true;
+      })
+      .catch(function(){ photoInput.click(); });
+  });
+  takeBtn.addEventListener("click", function(){
+    var c = $("cameraCanvas");
+    c.width = video.videoWidth || 640; c.height = video.videoHeight || 480;
+    c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+    showPhoto(c.toDataURL("image/jpeg", 0.85));
+  });
+
+  /* ---------- Reminder times: from the label, customisable ---------- */
+  var timesWrap = $("timesWrap");
+  var presets = { "1":["08:00"], "2":["08:00","20:00"], "3":["08:00","14:00","20:00"], "4":["08:00","12:00","16:00","20:00"], "0":[] };
+  var freqLabels = { "1":"Once a day", "2":"Twice a day", "3":"Three times a day", "4":"Four times a day", "0":"Only when needed" };
+  var timingMode = "label";
+  var labelTimes = ["08:00","20:00"];
+  var labelReason = "";
+
+  function fmtTime(t){
+    var p = t.split(":"), h = parseInt(p[0],10), m = p[1], ap = h >= 12 ? "pm" : "am", h12 = h % 12; if(h12 === 0) h12 = 12;
+    return h12 + ":" + m + " " + ap;
+  }
+  function sameTimes(a,b){ return a.slice().sort().join(",") === b.slice().sort().join(","); }
+
+  function deriveLabelTimes(){
+    var text = ($("fInstructions").value || "").toLowerCase();
+    var freq = $("fFreq").value;
+    // 1) Explicit clock times written in the instructions, e.g. "8 am", "8:30 pm", "08:00"
+    var explicit = [], m;
+    var re24 = /\b([01]?\d|2[0-3]):([0-5]\d)\b/g;
+    while((m = re24.exec(text)) !== null){ explicit.push(("0"+m[1]).slice(-2) + ":" + m[2]); }
+    var re12 = /\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)\b/g;
+    while((m = re12.exec(text)) !== null){
+      var hh = parseInt(m[1],10); if(m[3] === "pm" && hh !== 12) hh += 12; if(m[3] === "am" && hh === 12) hh = 0;
+      explicit.push(("0"+hh).slice(-2) + ":" + (m[2] || "00"));
+    }
+    explicit = explicit.filter(function(v,i){ return explicit.indexOf(v) === i; }).sort();
+    if(explicit.length){ return { times: explicit, reason: "times written in the instructions" }; }
+    // 2) Interval, e.g. "every 8 hours"
+    var iv = text.match(/every\s+(\d{1,2})\s*hour/);
+    if(iv){
+      var step = parseInt(iv[1],10);
+      if(step > 0 && 24 % step === 0){
+        var out = [], start = step === 6 ? 6 : 8;
+        for(var h = start; h < start + 24; h += step){ out.push(("0"+(h % 24)).slice(-2) + ":00"); }
+        return { times: out.sort(), reason: "every " + step + " hours, starting at " + fmtTime(out.indexOf(("0"+(start%24)).slice(-2)+":00") > -1 ? ("0"+(start%24)).slice(-2)+":00" : out[0]) };
+      }
+    }
+    // 3) Time-of-day words in the instructions
+    var wordMap = [
+      { words:["morning","breakfast"], time:"08:00", label:"morning" },
+      { words:["noon","midday","lunch"], time:"12:00", label:"noon" },
+      { words:["afternoon"], time:"15:00", label:"afternoon" },
+      { words:["evening","dinner"], time:"18:00", label:"evening" },
+      { words:["bedtime","before bed"], time:"21:00", label:"bedtime" },
+      { words:["night"], time:"20:00", label:"night" }
+    ];
+    var found = [], foundLabels = [];
+    wordMap.forEach(function(w){
+      var hit = w.words.some(function(word){ return text.indexOf(word) !== -1; });
+      if(hit && found.indexOf(w.time) === -1){ found.push(w.time); foundLabels.push(w.label); }
+    });
+    if(found.length){ return { times: found.sort(), reason: foundLabels.join(" and ") }; }
+    // 4) Fall back to the chosen frequency
+    return { times: (presets[freq] || []).slice(), reason: freqLabels[freq] ? freqLabels[freq].toLowerCase() : "the chosen frequency" };
+  }
+
+  function renderTimeInputs(list, wrap, cls){
+    wrap.innerHTML = "";
+    list.forEach(function(t, i){
+      var row = document.createElement("span"); row.className = "time-row";
+      var inp = document.createElement("input");
+      inp.type = "time"; inp.className = cls; inp.value = t;
+      inp.setAttribute("aria-label", "Reminder time " + (i+1));
+      if(wrap === timesWrap && timingMode === "label") inp.disabled = true;
+      row.appendChild(inp);
+      if(wrap === timesWrap && timingMode === "custom" && list.length > 1){
+        var rm = document.createElement("button");
+        rm.type = "button"; rm.className = "remove-time"; rm.textContent = "×"; rm.title = "Remove this time";
+        rm.setAttribute("aria-label", "Remove reminder time " + (i+1));
+        rm.addEventListener("click", function(){ row.remove(); refreshCustomWarn(); });
+        row.appendChild(rm);
+      }
+      wrap.appendChild(row);
+    });
+    if(!list.length && wrap === timesWrap){
+      var note = document.createElement("span");
+      note.style.cssText = "color:var(--muted);font-size:.92rem;padding:8px 2px";
+      note.textContent = timingMode === "custom" ? "No times yet — tap “+ Add a time”." : "No daily times — only when needed.";
+      wrap.appendChild(note);
+    }
+  }
+  function setTimes(list){ renderTimeInputs(list.slice().sort(), timesWrap, "fTime"); }
+
+  function refreshCustomWarn(){
+    var warn = $("customWarn"); if(!warn) return;
+    var customised = timingMode === "custom" && !sameTimes(getTimes(), labelTimes);
+    warn.hidden = !customised;
+  }
+  function updateInstructedUI(){
+    var derived = deriveLabelTimes();
+    labelTimes = derived.times; labelReason = derived.reason;
+    var freq = $("fFreq").value;
+    $("instructedText").textContent = (freqLabels[freq] || "") + (derived.reason && derived.reason !== (freqLabels[freq]||"").toLowerCase() ? " — " + derived.reason : "");
+    $("derivedText").textContent = labelTimes.length
+      ? "Label reminder times: " + labelTimes.map(fmtTime).join(" · ")
+      : "Label reminder times: none — take only when needed.";
+    if(timingMode === "label") setTimes(labelTimes);
+    refreshCustomWarn();
+  }
+  function setMode(mode){
+    timingMode = mode;
+    var isLabel = mode === "label";
+    $("modeLabelBtn").classList.toggle("active", isLabel);
+    $("modeCustomBtn").classList.toggle("active", !isLabel);
+    $("modeLabelBtn").setAttribute("aria-pressed", isLabel ? "true" : "false");
+    $("modeCustomBtn").setAttribute("aria-pressed", !isLabel ? "true" : "false");
+    $("customControls").hidden = isLabel;
+    $("modeNote").textContent = isLabel
+      ? "Following the label. Change “How often?” or the instructions above and these times update to match."
+      : "Your times now. Edit, add or remove times below — the label times stay shown above so you can compare. Use “Reset to label times” to go back.";
+    if(isLabel) setTimes(labelTimes); else setTimes(getTimes().length ? getTimes() : labelTimes);
+    refreshCustomWarn();
+  }
+  $("modeLabelBtn").addEventListener("click", function(){ setMode("label"); });
+  $("modeCustomBtn").addEventListener("click", function(){ setMode("custom"); });
+  $("addTimeBtn").addEventListener("click", function(){
+    var cur = getTimes(); cur.push("12:00"); setTimes(cur); refreshCustomWarn();
+  });
+  $("resetTimesBtn").addEventListener("click", function(){ setTimes(labelTimes); refreshCustomWarn(); });
+  timesWrap.addEventListener("change", refreshCustomWarn);
+  timesWrap.addEventListener("input", refreshCustomWarn);
+  $("fFreq").addEventListener("change", updateInstructedUI);
+  $("fInstructions").addEventListener("input", updateInstructedUI);
+
+  function getTimes(){
+    var out = [];
+    timesWrap.querySelectorAll(".fTime").forEach(function(i){ if(i.value) out.push(i.value); });
+    return out.sort();
+  }
+
+  /* ---------- Sample (made-up) — label format copied, all details invented ---------- */
+  $("sampleBtn").addEventListener("click", function(){
+    showSampleLabel();
+    $("fPatient").value = "Maya Lim (made-up)";
+    $("fMedicine").value = "Paracetamol";
+    $("fDose").value = "500 mg — 2 tablets";
+    $("fFreq").value = "2";
+    $("fInstructions").value = "Take two tablets every morning and night for 5 days. Take with or after food, with a full glass of water. Stop only on doctor's advice.";
+    setMode("label");
+    updateInstructedUI();
+    hideReview();
+    sampleLabel.scrollIntoView({ behavior:"smooth", block:"center" });
+  });
+
+  /* ---------- Review / confirm ---------- */
+  var pending = null;
+  function hideReview(){ $("reviewCard").classList.remove("show"); pending = null; }
+  $("medForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var err = $("formError");
+    updateInstructedUI();
+    var data = {
+      patient: $("fPatient").value.trim(),
+      medicine: $("fMedicine").value.trim(),
+      dose: $("fDose").value.trim(),
+      instructions: $("fInstructions").value.trim(),
+      freq: $("fFreq").value,
+      times: getTimes(),
+      labelTimes: labelTimes.slice(),
+      customised: !sameTimes(getTimes(), labelTimes)
+    };
+    var missing = [];
+    if(!data.patient) missing.push("patient name");
+    if(!data.medicine) missing.push("medicine name");
+    if(!data.dose) missing.push("dose");
+    if(!data.instructions) missing.push("instructions");
+    if(data.freq !== "0" && data.times.length === 0) missing.push("at least one reminder time");
+    if(missing.length){
+      err.textContent = "Please fill in: " + missing.join(", ") + ". Check the label and try again.";
+      err.classList.add("show"); hideReview(); return;
+    }
+    err.classList.remove("show");
+    pending = data;
+    $("rPatient").textContent = data.patient;
+    $("rMedicine").textContent = data.medicine;
+    $("rDose").textContent = data.dose;
+    $("rInstructions").textContent = data.instructions;
+    $("rLabelTimes").textContent = data.labelTimes.length ? data.labelTimes.map(fmtTime).join(", ") : "Only when needed";
+    $("rTimes").textContent = (data.times.length ? data.times.map(fmtTime).join(", ") : "No daily reminder — only when needed") + (data.customised ? " (customised)" : " (from label)");
+    $("reviewCustomNote").hidden = !data.customised;
+    $("reviewCard").classList.add("show");
+    $("reviewCard").scrollIntoView({ behavior:"smooth", block:"center" });
+  });
+  $("backEditBtn").addEventListener("click", function(){
+    hideReview(); $("fPatient").scrollIntoView({ behavior:"smooth", block:"center" });
+  });
+
+  /* ---------- Medicines & reminders ---------- */
+  var meds = [], nextId = 1, timers = [];
+  var bannerTimer = null, bannerMed = null;
+
+  function nextDose(med){
+    if(!med.times.length) return null;
+    var now = new Date();
+    for(var i = 0; i < med.times.length; i++){
+      var p = med.times[i].split(":");
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(p[0],10), parseInt(p[1],10), 0, 0);
+      if(d > now) return d;
+    }
+    var p0 = med.times[0].split(":");
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, parseInt(p0[0],10), parseInt(p0[1],10), 0, 0);
+  }
+  function fmtNext(d){
+    if(!d) return "Only when needed — no fixed time";
+    var now = new Date(), diff = d - now, mins = Math.round(diff / 60000);
+    var when;
+    if(mins < 1) when = "due now";
+    else if(mins < 60) when = "in " + mins + " min";
+    else if(mins < 1440) when = "in " + Math.floor(mins/60) + " hr " + (mins % 60) + " min";
+    else when = "tomorrow";
+    var t = d.toLocaleTimeString([], { hour:"numeric", minute:"2-digit" });
+    return "Next dose: " + t + " (" + when + ")";
+  }
+  function schedule(med){
+    var d = nextDose(med); if(!d) return;
+    var delay = d - new Date();
+    if(delay > 2147483647) return;
+    var id = setTimeout(function(){ fireReminder(med); schedule(med); }, delay);
+    timers.push(id); med._timer = id;
+  }
+  var editingMedId = null;
+  function render(){
+    var list = $("medList"); list.innerHTML = "";
+    if(!meds.length){
+      list.innerHTML = '<div class="empty"><strong>No medicines yet</strong>Add one above and confirm it. It will show up here.</div>';
+      return;
+    }
+    meds.forEach(function(med){
+      var div = document.createElement("div"); div.className = "med";
+      var taken = med.takenCount || 0;
+      var isCustom = med.labelTimes ? !sameTimes(med.times, med.labelTimes) : !!med.customised;
+      var srcPill = med.labelTimes ? (isCustom ? '<span class="pill custom">Customised</span>' : '<span class="pill labelsrc">From label</span>') : "";
+      var labelLine = med.labelTimes ? '<p class="label-times"></p>' : "";
+      div.innerHTML =
+        '<div class="med-top"><h3></h3><span class="pill">' + (med.times.length ? med.times.map(fmtTime).join(" · ") : "When needed") + '</span></div>' +
+        '<p class="dose"></p><p class="instr"></p><p class="forwho"></p>' + labelLine +
+        '<p style="margin-top:6px">' + srcPill + '</p>' +
+        '<div class="next"><strong></strong><br><span style="color:var(--muted)">Taken ' + taken + ' time' + (taken === 1 ? "" : "s") + ' in this session</span></div>' +
+        '<div class="btn-row"><button type="button" class="btn primary small" data-act="taken">✓ I took it</button>' +
+        '<button type="button" class="btn small" data-act="edit-times">Change times</button>' +
+        '<button type="button" class="btn small" data-act="test">Remind me in 10 sec</button>' +
+        '<button type="button" class="btn small danger" data-act="remove">Remove</button></div>' +
+        '<div class="edit-times" data-edit hidden>' +
+          '<strong style="font-size:.94rem">Change reminder times</strong>' +
+          '<p style="margin:4px 0 0;font-size:.88rem"></p>' +
+          '<div class="times" data-edit-wrap></div>' +
+          '<div class="btn-row"><button type="button" class="btn small" data-act="edit-add">+ Add a time</button>' +
+          (med.labelTimes && med.labelTimes.length ? '<button type="button" class="btn small ghost" data-act="edit-reset">Reset to label times</button>' : '') +
+          '<button type="button" class="btn primary small" data-act="edit-save">Save times</button>' +
+          '<button type="button" class="btn small ghost" data-act="edit-cancel">Cancel</button></div>' +
+        '</div>';
+      div.querySelector("h3").textContent = med.medicine;
+      div.querySelector(".dose").textContent = med.dose;
+      div.querySelector(".instr").textContent = med.instructions;
+      div.querySelector(".forwho").textContent = "For: " + med.patient;
+      if(med.labelTimes){
+        div.querySelector(".label-times").textContent = "Label times: " + (med.labelTimes.length ? med.labelTimes.map(fmtTime).join(" · ") : "only when needed") + " · Your reminders: " + (med.times.length ? med.times.map(fmtTime).join(" · ") : "only when needed");
+      }
+      div.querySelector(".next strong").textContent = fmtNext(nextDose(med));
+      var editBox = div.querySelector("[data-edit]");
+      var editWrap = div.querySelector("[data-edit-wrap]");
+      function fillEdit(){ renderTimeInputs(med.times.slice(), editWrap, "eTime"); editBox.querySelector("p").textContent = med.labelTimes && med.labelTimes.length ? "Label times are " + med.labelTimes.map(fmtTime).join(" · ") + ". Saving different times will mark this medicine as customised." : "Add the times that suit you."; }
+      div.querySelectorAll("button").forEach(function(b){
+        b.addEventListener("click", function(){
+          var act = b.getAttribute("data-act");
+          if(act === "taken"){ med.takenCount = (med.takenCount||0) + 1; render(); }
+          if(act === "remove"){
+            if(med._timer) clearTimeout(med._timer);
+            if(editingMedId === med.id) editingMedId = null;
+            meds = meds.filter(function(m){ return m.id !== med.id; }); render();
+          }
+          if(act === "test"){ armTestReminder(med); }
+          if(act === "edit-times"){ editingMedId = med.id; fillEdit(); editBox.hidden = false; }
+          if(act === "edit-cancel"){ editingMedId = null; editBox.hidden = true; }
+          if(act === "edit-add"){
+            var cur = []; editWrap.querySelectorAll(".eTime").forEach(function(i){ if(i.value) cur.push(i.value); });
+            cur.push("12:00"); renderTimeInputs(cur.sort(), editWrap, "eTime");
+          }
+          if(act === "edit-reset" && med.labelTimes){ renderTimeInputs(med.labelTimes.slice(), editWrap, "eTime"); }
+          if(act === "edit-save"){
+            var nt = []; editWrap.querySelectorAll(".eTime").forEach(function(i){ if(i.value) nt.push(i.value); });
+            nt = nt.filter(function(v,ix){ return nt.indexOf(v) === ix; }).sort();
+            if(med._timer) clearTimeout(med._timer);
+            med.times = nt; med.customised = med.labelTimes ? !sameTimes(nt, med.labelTimes) : nt.length > 0;
+            editingMedId = null; schedule(med); render();
+            addBotMessage("Reminder times updated for " + med.medicine + ": " + (nt.length ? nt.map(fmtTime).join(" and ") : "only when needed") + (med.customised ? " (customised from the label times)." : " (back to the label times)."));
+          }
+        });
+      });
+      if(editingMedId === med.id){ fillEdit(); editBox.hidden = false; }
+      list.appendChild(div);
+    });
+  }
+  setInterval(function(){ if(meds.length && !editingMedId) render(); }, 30000);
+
+  $("confirmBtn").addEventListener("click", function(){
+    if(!pending) return;
+    var med = { id: nextId++, patient: pending.patient, medicine: pending.medicine, dose: pending.dose,
+                instructions: pending.instructions, times: pending.times.slice(), labelTimes: (pending.labelTimes || []).slice(), customised: !!pending.customised, takenCount: 0 };
+    meds.push(med); schedule(med); render(); hideReview();
+    $("medForm").reset(); $("fFreq").value = "2"; setMode("label"); updateInstructedUI();
+    hideSampleLabel();
+    preview.hidden = true; photoEmpty.hidden = false; clearBtn.hidden = true; photoInput.value = "";
+    $("reminders").scrollIntoView({ behavior:"smooth" });
+    addBotMessage("Done — your reminder for " + med.medicine + " is set. " + (med.times.length ? "Reminder times: " + med.times.map(fmtTime).join(" and ") + (med.customised ? " (customised from the label)." : " (from the label).") : "Take it only when needed, as the label says."));
+  });
+
+  /* ---------- Firing a reminder ---------- */
+  var audioCtx = null;
+  function beep(){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      [0, 0.35].forEach(function(off){
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+        g.gain.setValueAtTime(0.18, audioCtx.currentTime + off);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + off + 0.3);
+        o.start(audioCtx.currentTime + off); o.stop(audioCtx.currentTime + off + 0.32);
+      });
+    }catch(e){}
+  }
+  function fireReminder(med){
+    bannerMed = med || bannerMed;
+    $("bannerText").textContent = med
+      ? med.medicine + " — " + med.dose + ". " + med.instructions
+      : "This is your test reminder. In the real app, this is what you would see when a dose is due.";
+    $("reminderBanner").hidden = false;
+    $("reminderBanner").scrollIntoView({ behavior:"smooth", block:"start" });
+    beep();
+    if("Notification" in window && Notification.permission === "granted"){
+      try{ new Notification("Time to take your medicine", { body: $("bannerText").textContent }); }catch(e){}
+    }
+  }
+  function armTestReminder(med){
+    if(bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function(){ fireReminder(med || null); }, 10000);
+    addBotMessage("Okay — a test reminder will appear in 10 seconds. Keep this page open and watch the top of the screen.");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("testBtn").addEventListener("click", function(){ armTestReminder(meds[0] || null); });
+  $("bannerTaken").addEventListener("click", function(){
+    if(bannerMed){ bannerMed.takenCount = (bannerMed.takenCount||0) + 1; render(); }
+    $("reminderBanner").hidden = true;
+  });
+  $("bannerClose").addEventListener("click", function(){ $("reminderBanner").hidden = true; });
+  $("bannerSnooze").addEventListener("click", function(){
+    $("reminderBanner").hidden = true;
+    var med = bannerMed;
+    if(bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function(){ fireReminder(med); }, 5 * 60 * 1000);
+    addBotMessage("Okay — I will remind you again in 5 minutes.");
+  });
+
+  /* ---------- Notifications permission ---------- */
+  $("notifyBtn").addEventListener("click", function(){
+    if(!("Notification" in window)){
+      $("notifyStatus").textContent = "This browser does not support phone notifications. In-page reminders on this screen will still appear.";
+      return;
+    }
+    Notification.requestPermission().then(function(p){
+      $("notifyStatus").textContent = p === "granted"
+        ? "Phone notifications are on. You will get a phone alert as well as the in-page reminder, while this page is open."
+        : "Phone notifications were not turned on. In-page reminders on this screen will still appear.";
+    });
+  });
+
+  /* ---------- Chatbot ---------- */
+  var chatLog = $("chatLog");
+  function addMsg(text, who, escalate){
+    var d = document.createElement("div");
+    d.className = "msg " + who + (escalate ? " escalate" : "");
+    d.textContent = text; chatLog.appendChild(d);
+    chatLog.scrollTop = chatLog.scrollHeight;
+    return d;
+  }
+  function addBotMessage(t, esc){ return addMsg(t, "bot", esc); }
+
+  var ESCALATE = "That one is too personal or too risky for me to answer. Please ask your doctor or pharmacist — they know your health and your other medicines. If you feel very unwell, get help right away and do not wait.";
+  var KB = [
+    { k:["miss","missed","forgot","late","skip"], a:"If you miss a dose: take it as soon as you remember, if it is not almost time for the next dose. If it is almost time for the next dose, skip the missed one. Never take a double dose to catch up, unless your label or pharmacist tells you to. If you are not sure, ask your pharmacist." },
+    { k:["double","two doses","too much","overdose","extra dose"], a:"Taking too much can be harmful. Do not wait to see how you feel — contact your doctor or pharmacist straight away, or get medical help. If you feel very unwell, call your local emergency number.", esc:true },
+    { k:["food","eat","meal","empty stomach","breakfast"], a:"Follow your label. Some medicine must be taken with food, some on an empty stomach — it changes how the medicine works. Your label and the instructions you saved above say which one yours is. If the label does not say, your pharmacist can tell you." },
+    { k:["alcohol","beer","wine","drink"], a:"Alcohol does not mix well with many medicines. Please ask your pharmacist before drinking alcohol while on this medicine — that depends on the exact medicine, so I cannot say yes or no.", esc:true },
+    { k:["store","keep","fridge","storage","expiry","expired"], a:"Store medicine in a cool, dry place, away from sunlight and out of reach of children — the bathroom is often too damp. Keep it in its original packet with the label on. Do not use medicine after its expiry date; return old medicine to a pharmacy instead of throwing it in the bin." },
+    { k:["share","give my","give it to","someone else","my family","husband","wife","child can"], a:"Never share prescription medicine. It was prescribed for one person, at one dose. The same medicine can harm someone else, even with the same illness. The other person should see their own doctor." },
+    { k:["stop","feel better","finish","course","antibiotic"], a:"Feeling better does not always mean you should stop. Some medicine — like antibiotics — must be finished even when you feel well, or the illness can come back. Follow the days on your label. If side effects make you want to stop, talk to your doctor first." },
+    { k:["dizzy","rash","vomit","nausea","headache","side effect","itch","swelling","breath","faint","pain after","sick after"], a:"I am sorry you are feeling that. Stop and get advice: contact your doctor or pharmacist today and tell them what happened and when it started. If you have trouble breathing, swelling of the face or lips, a bad rash, or you faint, call your local emergency number right away.", esc:true },
+    { k:["pregnant","pregnancy","breastfeed","baby"], a:"Medicine safety in pregnancy or while breastfeeding depends on the exact medicine and dose. Please ask your doctor or pharmacist before taking it — I cannot answer that safely.", esc:true },
+    { k:["allerg","allergic"], a:"Allergy questions must go to a doctor or pharmacist — an allergy to a medicine can be serious. Tell them the exact medicine name on your label. If you have trouble breathing or swelling, call your local emergency number right away.", esc:true },
+    { k:["change dose","increase","decrease","more tablets","less tablets","cut the tablet","crush","split"], a:"Do not change your dose, split, or crush a tablet unless your label or pharmacist says you can — it can change how the medicine works. If the dose feels too strong or too weak, ask your doctor or pharmacist.", esc:true },
+    { k:["when","what time","how often","schedule","remind","customise","customize","change the time","change my reminder"], a:"Your reminder times are set from your label instructions — for example, morning and night becomes 8:00 am and 8:00 pm. You can customise them: in “Add a medicine”, tap “Customise my times”, or on a saved medicine tap “Change times”. Customised times are marked as customised, and the label times stay shown so you can compare or reset. Keep the same gaps between doses where you can, and check with your pharmacist if you are unsure." },
+    { k:["hello","hi","hey"], a:"Hello! I can answer simple questions — like what to do if you miss a dose, taking medicine with food, or how to store it. Tap a question below, or type your own." },
+    { k:["thank"], a:"You are welcome. Remember: check the label, take it on time, and ask your pharmacist whenever you are unsure." }
+  ];
+  function answer(qRaw){
+    var q = qRaw.toLowerCase();
+    for(var i = 0; i < KB.length; i++){
+      for(var j = 0; j < KB[i].k.length; j++){
+        if(q.indexOf(KB[i].k[j]) !== -1) return KB[i];
+      }
+    }
+    return null;
+  }
+  function ask(text){
+    var t = (text || "").trim(); if(!t) return;
+    addMsg(t, "user");
+    var hit = answer(t);
+    setTimeout(function(){
+      if(hit) addBotMessage(hit.a, hit.esc);
+      else addBotMessage("I do not have that in my simple knowledge base, so I will not guess. " + ESCALATE, true);
+    }, 350);
+  }
+  $("chatForm").addEventListener("submit", function(e){
+    e.preventDefault(); ask($("chatInput").value); $("chatInput").value = "";
+  });
+  $("chips").querySelectorAll(".chip").forEach(function(c){
+    c.addEventListener("click", function(){ ask(c.textContent); });
+  });
+  addBotMessage("Hello, I am the FAQ helper. I answer simple, general questions from a small knowledge base — I do not give medical advice. Try a question below, like “What if I miss a dose?”");
+
+  setMode("label");
+  updateInstructedUI();
+  render();
+})();
+</script>
+</body>
+</html>
